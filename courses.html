@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الكورسات - MAHMOUD_FD</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.container{max-width:1100px;margin:auto;padding:20px}
+.search{width:100%;box-sizing:border-box;padding:14px;border:1px solid #ddd;border-radius:10px;margin:20px 0;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.card{background:white;padding:20px;border-radius:14px;box-shadow:0 3px 12px #0001}
+.card h3{color:#087cf0}
+.progress{height:10px;background:#eee;border-radius:20px;overflow:hidden}
+.fill{height:100%;background:#28a745}
+.link{display:block;text-align:center;text-decoration:none;background:#087cf0;color:white;padding:11px;border-radius:9px;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+<h1>MAHMOUD_FD</h1>
+<nav>
+<a href="index.html">الرئيسية</a>
+<a href="account.html">حسابي</a>
+</nav>
+</header>
+
+<main class="container">
+<h2 style="text-align:center">📚 الكورسات</h2>
+<input id="search" class="search" placeholder="ابحث عن كورس...">
+<div id="grid" class="grid"></div>
+</main>
+
+<footer><p>© MAHMOUD_FD</p></footer>
+
+<script>
+let courses=[];
+try{courses=JSON.parse(localStorage.getItem("courses"))||[]}catch{}
+
+const grid=document.getElementById("grid");
+const search=document.getElementById("search");
+const student=localStorage.getItem("studentName")||"guest";
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+ }[c]));
+}
+
+function render(){
+ const term=search.value.trim().toLowerCase();
+ grid.innerHTML="";
+
+ const matches=courses
+  .map((course,index)=>({course,index}))
+  .filter(item=>
+   String(item.course.name||"").toLowerCase().includes(term)||
+   String(item.course.description||"").toLowerCase().includes(term)
+  );
+
+ if(!matches.length){
+  grid.innerHTML="<p>لا توجد كورسات مطابقة.</p>";
+  return;
+ }
+
+ matches.forEach(({course,index})=>{
+  const lessons=course.lessons||[];
+  let done=[];
+
+  try{
+   done=JSON.parse(localStorage.getItem(
+    "progress_"+student+"_course_"+index
+   ))||[];
+  }catch{}
+
+  const percent=lessons.length?
+   Math.round(done.length/lessons.length*100):0;
+
+  let quizzes=[];
+  try{
+   quizzes=JSON.parse(localStorage.getItem("quizzes_course_"+index))||[];
+  }catch{}
+
+  const card=document.createElement("div");
+  card.className="card";
+  card.innerHTML=`
+   <h3>${escapeHTML(course.name||"كورس")}</h3>
+   <p>${escapeHTML(course.description||"")}</p>
+   <p>الدروس: ${lessons.length}</p>
+   <p>التقدم: ${percent}%</p>
+   <div class="progress"><div class="fill" style="width:${percent}%"></div></div>
+   <a class="link" href="lesson.html?course=${index}">فتح الدروس</a>
+   <h4>الاختبارات (${quizzes.length})</h4>
+   <div class="quizLinks"></div>
+  `;
+
+  const quizLinks=card.querySelector(".quizLinks");
+
+  if(!quizzes.length){
+   quizLinks.textContent="لا توجد اختبارات مضافة بعد.";
+  }else{
+   quizzes.forEach((quiz,quizIndex)=>{
+    const link=document.createElement("a");
+    link.className="link";
+    link.href=`quiz.html?course=${index}&quiz=${quizIndex}`;
+    link.textContent="حل: "+quiz.title;
+    quizLinks.appendChild(link);
+   });
+  }
+
+  grid.appendChild(card);
+ });
+}
+
+search.addEventListener("input",render);
+render();
+</script>
+</body>
+</html>

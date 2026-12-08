@@ -1,0 +1,388 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>حساب الطالب | MAHMOUD_FD</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #f3f5fb;
+      color: #222;
+    }
+
+    header {
+      background: #172554;
+      color: white;
+      padding: 22px 15px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 25px;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: #cbd5e1;
+    }
+
+    .container {
+      width: 92%;
+      max-width: 900px;
+      margin: 25px auto;
+    }
+
+    .card {
+      background: white;
+      padding: 22px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 15px #0000000d;
+    }
+
+    .profile {
+      text-align: center;
+    }
+
+    .avatar {
+      width: 75px;
+      height: 75px;
+      border-radius: 50%;
+      background: #dbeafe;
+      color: #1d4ed8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 35px;
+      margin: 0 auto 12px;
+    }
+
+    h2 {
+      color: #172554;
+      margin-bottom: 15px;
+      font-size: 21px;
+    }
+
+    .student-number {
+      color: #64748b;
+      margin-top: 8px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .stat {
+      background: #eff6ff;
+      padding: 16px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 25px;
+      color: #1d4ed8;
+      margin-bottom: 6px;
+    }
+
+    .course {
+      border: 1px solid #e2e8f0;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 15px;
+    }
+
+    .course h3 {
+      color: #1e40af;
+      margin-bottom: 8px;
+    }
+
+    .course p {
+      color: #64748b;
+      line-height: 1.7;
+      margin-bottom: 12px;
+    }
+
+    .quiz-result {
+      background: #f8fafc;
+      border-right: 4px solid #2563eb;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    .quiz-result p {
+      margin: 5px 0;
+      color: #334155;
+    }
+
+    .empty {
+      text-align: center;
+      color: #64748b;
+      padding: 20px;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .btn {
+      display: inline-block;
+      text-decoration: none;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 9px;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .btn:hover {
+      background: #1d4ed8;
+    }
+
+    .logout {
+      background: #dc2626;
+    }
+
+    .logout:hover {
+      background: #b91c1c;
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #64748b;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>MAHMOUD_FD</h1>
+    <p>لوحة حساب الطالب</p>
+  </header>
+
+  <main class="container">
+
+    <section class="card profile">
+      <div class="avatar">👨‍🎓</div>
+
+      <h2 id="studentName">الطالب</h2>
+      <p class="student-number">
+        رقم الطالب: <span id="studentNumber">---</span>
+      </p>
+
+      <div class="stats">
+        <div class="stat">
+          <strong id="coursesCount">0</strong>
+          <span>الكورسات</span>
+        </div>
+
+        <div class="stat">
+          <strong id="quizzesCount">0</strong>
+          <span>الاختبارات المحلولة</span>
+        </div>
+
+        <div class="stat">
+          <strong id="averageScore">0%</strong>
+          <span>متوسط الدرجات</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>📚 كورساتي ونتائجي</h2>
+      <div id="coursesContainer"></div>
+    </section>
+
+    <section class="card">
+      <h2>🔗 روابط سريعة</h2>
+
+      <div class="buttons">
+        <a class="btn" href="courses.html">عرض الكورسات</a>
+        <a class="btn" href="index.html">الصفحة الرئيسية</a>
+        <button class="btn logout" onclick="logout()">تسجيل الخروج</button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    MAHMOUD_FD © 2026
+  </footer>
+
+  <script>
+    const studentName =
+      localStorage.getItem("studentName") || "طالب MAHMOUD_FD";
+
+    document.getElementById("studentName").textContent =
+      "أهلاً، " + studentName;
+
+    document.getElementById("studentNumber").textContent =
+      localStorage.getItem("studentName") || "غير مسجل";
+
+    const courses =
+      JSON.parse(localStorage.getItem("courses") || "[]");
+
+    const container =
+      document.getElementById("coursesContainer");
+
+    let totalQuizzes = 0;
+    let totalPercentage = 0;
+
+    document.getElementById("coursesCount").textContent =
+      courses.length;
+
+    function loadQuizResults(courseIndex, quizIndex) {
+      const key =
+        `quiz_result_${studentName}_course_${courseIndex}_quiz_${quizIndex}`;
+
+      const saved = localStorage.getItem(key);
+
+      if (!saved) {
+        return null;
+      }
+
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return null;
+      }
+    }
+
+    function renderCourses() {
+      if (courses.length === 0) {
+        container.innerHTML =
+          '<div class="empty">لسه مفيش كورسات مضافة.</div>';
+        return;
+      }
+
+      courses.forEach((course, courseIndex) => {
+        const courseBox = document.createElement("div");
+        courseBox.className = "course";
+
+        const title = document.createElement("h3");
+        title.textContent = course.name || "كورس بدون اسم";
+
+        const description = document.createElement("p");
+        description.textContent =
+          course.description || "لا يوجد وصف للكورس.";
+
+        courseBox.appendChild(title);
+        courseBox.appendChild(description);
+
+        const quizzes =
+          JSON.parse(
+            localStorage.getItem(`quizzes_course_${courseIndex}`) || "[]"
+          );
+
+        if (quizzes.length === 0) {
+          const noQuizzes = document.createElement("p");
+          noQuizzes.textContent = "لا توجد اختبارات في هذا الكورس حالياً.";
+          courseBox.appendChild(noQuizzes);
+        } else {
+          quizzes.forEach((quiz, quizIndex) => {
+            const result =
+              loadQuizResults(courseIndex, quizIndex);
+
+            const resultBox = document.createElement("div");
+            resultBox.className = "quiz-result";
+
+            const quizTitle = document.createElement("p");
+            quizTitle.textContent =
+              "📝 " + (quiz.title || "اختبار");
+
+            resultBox.appendChild(quizTitle);
+
+            if (result) {
+              const score = Number(result.score) || 0;
+              const total = Number(result.total) || 0;
+              const percentage =
+                Number(result.percentage) ||
+                (total > 0 ? Math.round(score / total * 100) : 0);
+
+              const scoreText = document.createElement("p");
+              scoreText.textContent =
+                `الدرجة: ${score} من ${total}`;
+
+              const percentageText = document.createElement("p");
+              percentageText.textContent =
+                `النسبة: ${percentage}%`;
+
+              resultBox.appendChild(scoreText);
+              resultBox.appendChild(percentageText);
+
+              if (result.date) {
+                const dateText = document.createElement("p");
+                dateText.textContent =
+                  "تاريخ الحل: " + result.date;
+                resultBox.appendChild(dateText);
+              }
+
+              totalQuizzes++;
+              totalPercentage += percentage;
+            } else {
+              const notSolved = document.createElement("p");
+              notSolved.textContent = "لم يتم حل الاختبار بعد.";
+              resultBox.appendChild(notSolved);
+            }
+
+            courseBox.appendChild(resultBox);
+          });
+        }
+
+        const buttons = document.createElement("div");
+        buttons.className = "buttons";
+
+        const courseLink = document.createElement("a");
+        courseLink.className = "btn";
+        courseLink.href = "courses.html";
+        courseLink.textContent = "دخول الكورسات";
+
+        buttons.appendChild(courseLink);
+        courseBox.appendChild(buttons);
+
+        container.appendChild(courseBox);
+      });
+
+      document.getElementById("quizzesCount").textContent =
+        totalQuizzes;
+
+      const average =
+        totalQuizzes > 0
+          ? Math.round(totalPercentage / totalQuizzes)
+          : 0;
+
+      document.getElementById("averageScore").textContent =
+        average + "%";
+    }
+
+    function logout() {
+      localStorage.removeItem("studentName");
+      window.location.href = "login.html";
+    }
+
+    renderCourses();
+  </script>
+
+</body>
+</html>

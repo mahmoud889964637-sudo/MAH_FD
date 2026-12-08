@@ -1,0 +1,327 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الدروس - MAHMOUD_FD</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .lesson-page {
+            max-width: 1100px;
+            margin: auto;
+            padding: 20px;
+        }
+
+        .navigation-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .navigation-buttons a {
+            text-decoration: none;
+            background: #007bff;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 10px;
+        }
+
+        .lesson-layout {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 20px;
+        }
+
+        .lesson-list,
+        .lesson-content {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px #00000010;
+        }
+
+        .lesson-item {
+            display: block;
+            width: 100%;
+            text-align: right;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            background: #f8f9fa;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .lesson-item.active {
+            background: #007bff;
+            color: white;
+        }
+
+        .lesson-item.completed {
+            border-color: #28a745;
+        }
+
+        .lesson-text {
+            white-space: pre-wrap;
+            line-height: 1.9;
+            overflow-wrap: anywhere;
+        }
+
+        .progress-bar {
+            height: 12px;
+            background: #eee;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #28a745;
+            transition: width 0.3s;
+        }
+
+        .complete-button {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-size: 16px;
+        }
+
+        .complete-button:disabled {
+            background: #777;
+            cursor: default;
+        }
+
+        .message {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        @media (max-width: 700px) {
+            .lesson-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>MAHMOUD_FD</h1>
+</header>
+
+<main class="lesson-page">
+
+    <div class="navigation-buttons">
+        <a href="index.html">الرئيسية</a>
+        <a href="courses.html">الكورسات</a>
+        <a href="account.html">حسابي</a>
+    </div>
+
+    <h2 id="courseTitle">جاري تحميل الكورس...</h2>
+
+    <p id="progressText">التقدم: 0%</p>
+
+    <div class="progress-bar">
+        <div id="progressFill" class="progress-fill" style="width:0%"></div>
+    </div>
+
+    <div class="lesson-layout">
+
+        <aside class="lesson-list">
+            <h3>📚 قائمة الدروس</h3>
+            <div id="lessonsList"></div>
+        </aside>
+
+        <section class="lesson-content">
+            <div id="lessonDisplay">
+                <p class="message">اختار درس من القائمة.</p>
+            </div>
+        </section>
+
+    </div>
+
+</main>
+
+<footer>
+    <p>© MAHMOUD_FD</p>
+</footer>
+
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const courseIndex = Number(params.get("course"));
+
+    const courseTitle = document.getElementById("courseTitle");
+    const lessonsList = document.getElementById("lessonsList");
+    const lessonDisplay = document.getElementById("lessonDisplay");
+    const progressText = document.getElementById("progressText");
+    const progressFill = document.getElementById("progressFill");
+
+    const studentId = localStorage.getItem("studentName") || "guest";
+    const progressKey =
+        "progress_" + studentId + "_course_" + courseIndex;
+
+    let courses = [];
+    let course = null;
+    let completedLessons = [];
+    let currentLessonIndex = -1;
+
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, function (character) {
+            const entities = {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            };
+
+            return entities[character];
+        });
+    }
+
+    function loadPage() {
+        try {
+            courses = JSON.parse(localStorage.getItem("courses")) || [];
+            completedLessons = JSON.parse(
+                localStorage.getItem(progressKey)
+            ) || [];
+        } catch (error) {
+            courses = [];
+            completedLessons = [];
+        }
+
+        if (
+            !Number.isInteger(courseIndex) ||
+            courseIndex < 0 ||
+            !courses[courseIndex]
+        ) {
+            courseTitle.textContent = "الكورس غير موجود";
+            lessonsList.innerHTML =
+                '<p class="message">ارجع لصفحة الكورسات واختار كورس.</p>';
+            lessonDisplay.innerHTML =
+                '<p class="message">لم يتم العثور على الكورس.</p>';
+            return;
+        }
+
+        course = courses[courseIndex];
+        course.lessons = course.lessons || [];
+
+        courseTitle.textContent = course.name || "كورس بدون اسم";
+
+        displayLessons();
+        updateProgress();
+
+        if (course.lessons.length > 0) {
+            showLesson(0);
+        } else {
+            lessonDisplay.innerHTML =
+                '<p class="message">لسه مفيش دروس في الكورس ده.</p>';
+        }
+    }
+
+    function displayLessons() {
+        lessonsList.innerHTML = "";
+
+        course.lessons.forEach((lesson, index) => {
+            const button = document.createElement("button");
+            button.className = "lesson-item";
+
+            if (completedLessons.includes(index)) {
+                button.classList.add("completed");
+            }
+
+            button.textContent =
+                (completedLessons.includes(index) ? "✓ " : "") +
+                (index + 1) + ". " + (lesson.title || "درس بدون عنوان");
+
+            button.addEventListener("click", function () {
+                showLesson(index);
+            });
+
+            lessonsList.appendChild(button);
+        });
+    }
+
+    function showLesson(index) {
+        if (!course.lessons[index]) return;
+
+        currentLessonIndex = index;
+
+        const lesson = course.lessons[index];
+
+        document.querySelectorAll(".lesson-item").forEach((button, i) => {
+            button.classList.toggle("active", i === index);
+        });
+
+        const isCompleted = completedLessons.includes(index);
+
+        lessonDisplay.innerHTML = `
+            <h2>${escapeHTML(lesson.title || "درس بدون عنوان")}</h2>
+
+            <div class="lesson-text">${escapeHTML(
+                lesson.content || "لا يوجد محتوى لهذا الدرس."
+            )}</div>
+
+            <button
+                id="completeButton"
+                class="complete-button"
+                ${isCompleted ? "disabled" : ""}
+            >
+                ${isCompleted ? "✓ تم إكمال الدرس" : "تم إكمال الدرس"}
+            </button>
+        `;
+
+        document.getElementById("completeButton")
+            .addEventListener("click", completeLesson);
+    }
+
+    function completeLesson() {
+        if (currentLessonIndex < 0) return;
+
+        if (!completedLessons.includes(currentLessonIndex)) {
+            completedLessons.push(currentLessonIndex);
+
+            localStorage.setItem(
+                progressKey,
+                JSON.stringify(completedLessons)
+            );
+        }
+
+        displayLessons();
+        updateProgress();
+        showLesson(currentLessonIndex);
+    }
+
+    function updateProgress() {
+        const total = course.lessons.length;
+        const completed = completedLessons.length;
+
+        const percentage = total > 0
+            ? Math.round((completed / total) * 100)
+            : 0;
+
+        progressText.textContent =
+            "التقدم: " + percentage + "% (" +
+            completed + " من " + total + " درس)";
+
+        progressFill.style.width = percentage + "%";
+    }
+
+    loadPage();
+</script>
+
+</body>
+</html>

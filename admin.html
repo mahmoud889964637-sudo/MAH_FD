@@ -1,0 +1,630 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة الإدارة | MAHMOUD_FD</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f2f5fa;
+            color: #222;
+        }
+
+        header {
+            background: #14213d;
+            color: white;
+            padding: 22px;
+            text-align: center;
+        }
+
+        nav {
+            background: #1f4068;
+            padding: 13px;
+            text-align: center;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin: 0 10px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 25px auto;
+            padding: 15px;
+        }
+
+        .box {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 12px #00000010;
+        }
+
+        h2 {
+            color: #1f4068;
+            margin-top: 0;
+        }
+
+        input,
+        textarea,
+        select {
+            width: 100%;
+            padding: 13px;
+            margin: 8px 0 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: Arial, sans-serif;
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        button {
+            border: none;
+            padding: 12px 18px;
+            border-radius: 8px;
+            background: #1f4068;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+            margin: 4px;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .edit-button {
+            background: #e09f3e;
+        }
+
+        .delete-button {
+            background: #d62828;
+        }
+
+        .cancel-button {
+            background: #6c757d;
+        }
+
+        .item {
+            background: #fafafa;
+            border: 1px solid #eee;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 12px 0;
+        }
+
+        .item h3 {
+            margin-top: 0;
+            color: #14213d;
+        }
+
+        .empty {
+            color: #777;
+            text-align: center;
+            padding: 15px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>لوحة إدارة MAHMOUD_FD</h1>
+    <p>إدارة الكورسات والدروس</p>
+</header>
+
+<nav>
+    <a href="index.html">الرئيسية</a>
+    <a href="courses.html">الكورسات</a>
+    <a href="account.html">حسابي</a>
+</nav>
+
+<div class="container">
+
+    <!-- إضافة وتعديل الكورس -->
+    <div class="box">
+        <h2 id="courseFormTitle">إضافة كورس جديد</h2>
+
+        <form id="courseForm">
+            <label>اسم الكورس</label>
+            <input id="courseName" type="text"
+                placeholder="اسم الكورس" required>
+
+            <label>وصف الكورس</label>
+            <textarea id="courseDescription"
+                placeholder="وصف الكورس" required></textarea>
+
+            <button id="courseSubmitButton" type="submit">
+                إضافة الكورس
+            </button>
+
+            <button id="cancelCourseEdit"
+                class="cancel-button"
+                type="button"
+                style="display:none;">
+                إلغاء التعديل
+            </button>
+        </form>
+    </div>
+
+    <!-- قائمة الكورسات -->
+    <div class="box">
+        <h2>الكورسات الموجودة</h2>
+        <div id="coursesList"></div>
+    </div>
+
+    <!-- اختيار كورس -->
+    <div class="box">
+        <h2>اختيار كورس لإدارة دروسه</h2>
+
+        <select id="courseSelect">
+            <option value="">اختر كورسًا</option>
+        </select>
+    </div>
+
+    <!-- إضافة وتعديل درس -->
+    <div class="box">
+        <h2 id="lessonFormTitle">إضافة درس جديد</h2>
+
+        <form id="lessonForm">
+            <label>عنوان الدرس</label>
+            <input id="lessonTitle" type="text"
+                placeholder="عنوان الدرس" required>
+
+            <label>محتوى الدرس</label>
+            <textarea id="lessonContent"
+                placeholder="اكتب محتوى الدرس هنا"
+                required></textarea>
+
+            <button id="lessonSubmitButton" type="submit">
+                حفظ الدرس
+            </button>
+
+            <button id="cancelLessonEdit"
+                class="cancel-button"
+                type="button"
+                style="display:none;">
+                إلغاء التعديل
+            </button>
+        </form>
+    </div>
+
+    <!-- قائمة الدروس -->
+    <div class="box">
+        <h2>دروس الكورس المختار</h2>
+        <div id="lessonsList">
+            <p class="empty">اختر كورسًا أولًا.</p>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    جميع الحقوق محفوظة © MAHMOUD_FD
+</footer>
+
+<script>
+    const courseForm = document.getElementById("courseForm");
+    const lessonForm = document.getElementById("lessonForm");
+
+    const courseSelect = document.getElementById("courseSelect");
+    const coursesList = document.getElementById("coursesList");
+    const lessonsList = document.getElementById("lessonsList");
+
+    let courses = [];
+
+    let editingCourseIndex = null;
+    let editingLessonIndex = null;
+
+    // تحميل الكورسات
+    function loadCourses() {
+        try {
+            courses = JSON.parse(
+                localStorage.getItem("courses") || "[]"
+            );
+
+            if (!Array.isArray(courses)) {
+                courses = [];
+            }
+        } catch (error) {
+            courses = [];
+        }
+
+        courses.forEach(function (course) {
+            if (!Array.isArray(course.lessons)) {
+                course.lessons = [];
+            }
+        });
+    }
+
+    // حفظ الكورسات
+    function saveCourses() {
+        localStorage.setItem(
+            "courses",
+            JSON.stringify(courses)
+        );
+    }
+
+    // إعادة ضبط نموذج الكورس
+    function resetCourseForm() {
+        editingCourseIndex = null;
+        courseForm.reset();
+
+        document.getElementById("courseFormTitle").textContent =
+            "إضافة كورس جديد";
+
+        document.getElementById("courseSubmitButton").textContent =
+            "إضافة الكورس";
+
+        document.getElementById("cancelCourseEdit").style.display =
+            "none";
+    }
+
+    // إعادة ضبط نموذج الدرس
+    function resetLessonForm() {
+        editingLessonIndex = null;
+        lessonForm.reset();
+
+        document.getElementById("lessonFormTitle").textContent =
+            "إضافة درس جديد";
+
+        document.getElementById("lessonSubmitButton").textContent =
+            "حفظ الدرس";
+
+        document.getElementById("cancelLessonEdit").style.display =
+            "none";
+    }
+
+    // عرض الكورسات
+    function renderCourses() {
+        courseSelect.innerHTML =
+            '<option value="">اختر كورسًا</option>';
+
+        coursesList.innerHTML = "";
+
+        if (courses.length === 0) {
+            coursesList.innerHTML =
+                '<p class="empty">لا توجد كورسات حاليًا.</p>';
+            return;
+        }
+
+        courses.forEach(function (course, index) {
+            const option = document.createElement("option");
+
+            option.value = index;
+            option.textContent =
+                course.name || "كورس بدون اسم";
+
+            courseSelect.appendChild(option);
+
+            const item = document.createElement("div");
+            item.className = "item";
+
+            const title = document.createElement("h3");
+            title.textContent =
+                course.name || "كورس بدون اسم";
+
+            const description = document.createElement("p");
+            description.textContent =
+                course.description || "لا يوجد وصف.";
+
+            const editButton = document.createElement("button");
+            editButton.className = "edit-button";
+            editButton.textContent = "تعديل الكورس";
+
+            editButton.onclick = function () {
+                editCourse(index);
+            };
+
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "delete-button";
+            deleteButton.textContent = "حذف الكورس";
+
+            deleteButton.onclick = function () {
+                deleteCourse(index);
+            };
+
+            item.appendChild(title);
+            item.appendChild(description);
+            item.appendChild(editButton);
+            item.appendChild(deleteButton);
+
+            coursesList.appendChild(item);
+        });
+    }
+
+    // إضافة أو حفظ تعديل الكورس
+    courseForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        const name =
+            document.getElementById("courseName").value.trim();
+
+        const description =
+            document.getElementById("courseDescription").value.trim();
+
+        if (!name || !description) {
+            alert("اكتب اسم الكورس ووصفه.");
+            return;
+        }
+
+        if (editingCourseIndex !== null) {
+            // تعديل الكورس مع الاحتفاظ بدروسه
+            courses[editingCourseIndex].name = name;
+            courses[editingCourseIndex].description = description;
+
+            alert("تم تعديل الكورس بنجاح.");
+        } else {
+            // إضافة كورس جديد
+            courses.push({
+                name: name,
+                description: description,
+                lessons: []
+            });
+
+            alert("تمت إضافة الكورس بنجاح.");
+        }
+
+        saveCourses();
+        renderCourses();
+
+        resetCourseForm();
+    });
+
+    // تعديل الكورس
+    function editCourse(index) {
+        const course = courses[index];
+
+        editingCourseIndex = index;
+
+        document.getElementById("courseName").value =
+            course.name || "";
+
+        document.getElementById("courseDescription").value =
+            course.description || "";
+
+        document.getElementById("courseFormTitle").textContent =
+            "تعديل الكورس";
+
+        document.getElementById("courseSubmitButton").textContent =
+            "حفظ التعديلات";
+
+        document.getElementById("cancelCourseEdit").style.display =
+            "inline-block";
+
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+        });
+    }
+
+    // حذف الكورس
+    function deleteCourse(index) {
+        const confirmed = confirm(
+            "هل تريد حذف الكورس وجميع دروسه؟"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        courses.splice(index, 1);
+
+        saveCourses();
+        renderCourses();
+        renderLessons();
+
+        resetCourseForm();
+        resetLessonForm();
+
+        alert("تم حذف الكورس.");
+    }
+
+    // إلغاء تعديل الكورس
+    document.getElementById("cancelCourseEdit")
+        .addEventListener("click", resetCourseForm);
+
+    // عند اختيار كورس
+    courseSelect.addEventListener("change", function () {
+        resetLessonForm();
+        renderLessons();
+    });
+
+    // عرض دروس الكورس
+    function renderLessons() {
+        lessonsList.innerHTML = "";
+
+        const selectedIndex = courseSelect.value;
+
+        if (selectedIndex === "" || !courses[selectedIndex]) {
+            lessonsList.innerHTML =
+                '<p class="empty">اختر كورسًا لعرض دروسه.</p>';
+            return;
+        }
+
+        const course = courses[selectedIndex];
+
+        if (!Array.isArray(course.lessons)) {
+            course.lessons = [];
+        }
+
+        if (course.lessons.length === 0) {
+            lessonsList.innerHTML =
+                '<p class="empty">لا توجد دروس في هذا الكورس.</p>';
+            return;
+        }
+
+        course.lessons.forEach(function (lesson, index) {
+            const item = document.createElement("div");
+            item.className = "item";
+
+            const title = document.createElement("h3");
+            title.textContent =
+                (index + 1) + ". " + lesson.title;
+
+            const content = document.createElement("p");
+            content.textContent = lesson.content;
+
+            const editButton = document.createElement("button");
+            editButton.className = "edit-button";
+            editButton.textContent = "تعديل الدرس";
+
+            editButton.onclick = function () {
+                editLesson(index);
+            };
+
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "delete-button";
+            deleteButton.textContent = "حذف الدرس";
+
+            deleteButton.onclick = function () {
+                deleteLesson(index);
+            };
+
+            item.appendChild(title);
+            item.appendChild(content);
+            item.appendChild(editButton);
+            item.appendChild(deleteButton);
+
+            lessonsList.appendChild(item);
+        });
+    }
+
+    // إضافة أو تعديل درس
+    lessonForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        const selectedIndex = courseSelect.value;
+
+        if (selectedIndex === "" || !courses[selectedIndex]) {
+            alert("اختر كورسًا أولًا.");
+            return;
+        }
+
+        const title =
+            document.getElementById("lessonTitle").value.trim();
+
+        const content =
+            document.getElementById("lessonContent").value.trim();
+
+        if (!title || !content) {
+            alert("اكتب عنوان الدرس ومحتواه.");
+            return;
+        }
+
+        const course = courses[selectedIndex];
+
+        if (!Array.isArray(course.lessons)) {
+            course.lessons = [];
+        }
+
+        if (editingLessonIndex !== null) {
+            course.lessons[editingLessonIndex].title = title;
+            course.lessons[editingLessonIndex].content = content;
+
+            alert("تم تعديل الدرس بنجاح.");
+        } else {
+            course.lessons.push({
+                title: title,
+                content: content
+            });
+
+            alert("تمت إضافة الدرس بنجاح.");
+        }
+
+        saveCourses();
+        renderLessons();
+        resetLessonForm();
+    });
+
+    // تعديل درس
+    function editLesson(index) {
+        const selectedIndex = courseSelect.value;
+
+        if (selectedIndex === "") {
+            return;
+        }
+
+        const lesson = courses[selectedIndex].lessons[index];
+
+        editingLessonIndex = index;
+
+        document.getElementById("lessonTitle").value =
+            lesson.title || "";
+
+        document.getElementById("lessonContent").value =
+            lesson.content || "";
+
+        document.getElementById("lessonFormTitle").textContent =
+            "تعديل الدرس";
+
+        document.getElementById("lessonSubmitButton").textContent =
+            "حفظ التعديلات";
+
+        document.getElementById("cancelLessonEdit").style.display =
+            "inline-block";
+
+        document.getElementById("lessonFormTitle")
+            .scrollIntoView({
+                behavior: "smooth"
+            });
+    }
+
+    // حذف درس
+    function deleteLesson(index) {
+        const selectedIndex = courseSelect.value;
+
+        if (selectedIndex === "") {
+            return;
+        }
+
+        const confirmed = confirm(
+            "هل تريد حذف هذا الدرس؟"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        courses[selectedIndex].lessons.splice(index, 1);
+
+        saveCourses();
+        renderLessons();
+        resetLessonForm();
+
+        alert("تم حذف الدرس.");
+    }
+
+    // إلغاء تعديل الدرس
+    document.getElementById("cancelLessonEdit")
+        .addEventListener("click", resetLessonForm);
+
+    // تشغيل الصفحة
+    loadCourses();
+    renderCourses();
+    renderLessons();
+</script>
+
+</body>
+</html>

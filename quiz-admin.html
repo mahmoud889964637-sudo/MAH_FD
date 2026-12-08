@@ -1,0 +1,526 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة الاختبارات - MAHMOUD_FD</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 950px;
+    margin: auto;
+    padding: 20px;
+}
+
+.panel {
+    background: white;
+    padding: 20px;
+    margin: 15px 0;
+    border-radius: 15px;
+    box-shadow: 0 3px 12px #00000015;
+}
+
+input, textarea, select {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    font-size: 16px;
+}
+
+textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+button, .link {
+    display: inline-block;
+    padding: 12px 16px;
+    margin: 5px 0;
+    border: none;
+    border-radius: 10px;
+    background: #087cf0;
+    color: white;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 15px;
+}
+
+button:hover, .link:hover {
+    opacity: 0.85;
+}
+
+.delete {
+    background: #dc3545;
+}
+
+.question-card {
+    border: 1px solid #ddd;
+    padding: 18px;
+    margin: 15px 0;
+    border-radius: 12px;
+    background: #fafafa;
+}
+
+#editor {
+    display: none;
+}
+
+.status {
+    background: #eaf4ff;
+    padding: 12px;
+    border-radius: 10px;
+    margin: 10px 0;
+}
+
+@media(max-width:600px) {
+    .container {
+        padding: 10px;
+    }
+
+    .panel {
+        padding: 15px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>MAHMOUD_FD</h1>
+</header>
+
+<main class="container">
+
+    <section class="panel">
+        <h2>📝 إدارة الاختبارات</h2>
+
+        <a class="link" href="index.html">الرئيسية</a>
+        <a class="link" href="courses.html">الكورسات</a>
+        <a class="link" href="admin.html">لوحة الإدارة</a>
+    </section>
+
+    <section class="panel">
+        <h3>اختيار الكورس</h3>
+
+        <select id="courseSelect"></select>
+
+        <input
+            type="text"
+            id="quizTitle"
+            placeholder="اكتب اسم الاختبار"
+        >
+
+        <button type="button" id="createQuizBtn">
+            إنشاء اختبار جديد
+        </button>
+
+        <p id="status" class="status"></p>
+    </section>
+
+    <section class="panel">
+        <h3>الاختبارات الموجودة</h3>
+        <div id="quizList"></div>
+    </section>
+
+    <section class="panel" id="editor">
+
+        <h2 id="editorTitle">تحرير الاختبار</h2>
+
+        <label>اسم الاختبار</label>
+        <input type="text" id="editQuizTitle">
+
+        <div id="questions"></div>
+
+        <button type="button" id="addQuestionBtn">
+            ➕ إضافة سؤال
+        </button>
+
+        <button type="button" id="saveQuizBtn">
+            💾 حفظ الاختبار
+        </button>
+
+        <button type="button" class="delete" id="closeEditorBtn">
+            إغلاق
+        </button>
+
+    </section>
+
+</main>
+
+<footer>
+    <p>© MAHMOUD_FD</p>
+</footer>
+
+<script>
+"use strict";
+
+const courseSelect = document.getElementById("courseSelect");
+const quizTitleInput = document.getElementById("quizTitle");
+const quizList = document.getElementById("quizList");
+const questionsBox = document.getElementById("questions");
+const editor = document.getElementById("editor");
+const statusBox = document.getElementById("status");
+const editQuizTitle = document.getElementById("editQuizTitle");
+
+let courses = [];
+let currentCourseIndex = 0;
+let currentQuizIndex = -1;
+let draftQuestions = [];
+
+function showStatus(message) {
+    statusBox.textContent = message;
+}
+
+function getQuizzes(courseIndex) {
+    try {
+        return JSON.parse(
+            localStorage.getItem("quizzes_course_" + courseIndex)
+        ) || [];
+    } catch (error) {
+        return [];
+    }
+}
+
+function saveQuizzes(courseIndex, quizzes) {
+    localStorage.setItem(
+        "quizzes_course_" + courseIndex,
+        JSON.stringify(quizzes)
+    );
+}
+
+function loadCourses() {
+    try {
+        courses = JSON.parse(localStorage.getItem("courses")) || [];
+    } catch (error) {
+        courses = [];
+    }
+
+    courseSelect.innerHTML = "";
+
+    if (courses.length === 0) {
+        courseSelect.innerHTML =
+            '<option value="">لا توجد كورسات</option>';
+
+        showStatus("أضف كورسًا أولًا من لوحة الإدارة.");
+        quizList.textContent = "لا توجد كورسات.";
+        return;
+    }
+
+    courses.forEach(function(course, index) {
+        const option = document.createElement("option");
+        option.value = index;
+        option.textContent = course.name || "كورس " + (index + 1);
+        courseSelect.appendChild(option);
+    });
+
+    currentCourseIndex = Number(courseSelect.value) || 0;
+    renderQuizList();
+}
+
+function renderQuizList() {
+    currentCourseIndex = Number(courseSelect.value);
+
+    quizList.innerHTML = "";
+
+    const quizzes = getQuizzes(currentCourseIndex);
+
+    if (quizzes.length === 0) {
+        quizList.textContent =
+            "لا توجد اختبارات لهذا الكورس حتى الآن.";
+        return;
+    }
+
+    quizzes.forEach(function(quiz, index) {
+        const card = document.createElement("div");
+        card.className = "question-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = quiz.title || "اختبار بدون اسم";
+
+        const count = document.createElement("p");
+        count.textContent =
+            "عدد الأسئلة: " + (quiz.questions || []).length;
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "تعديل الاختبار";
+
+        editButton.addEventListener("click", function() {
+            openEditor(index);
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete";
+        deleteButton.textContent = "حذف الاختبار";
+
+        deleteButton.addEventListener("click", function() {
+            deleteQuiz(index);
+        });
+
+        card.appendChild(heading);
+        card.appendChild(count);
+        card.appendChild(editButton);
+        card.appendChild(deleteButton);
+
+        quizList.appendChild(card);
+    });
+}
+
+function createQuiz() {
+    if (courses.length === 0) {
+        alert("لا توجد كورسات. أضف كورسًا أولًا.");
+        return;
+    }
+
+    const title = quizTitleInput.value.trim();
+
+    if (!title) {
+        alert("اكتب اسم الاختبار أولًا.");
+        return;
+    }
+
+    const quizzes = getQuizzes(currentCourseIndex);
+
+    quizzes.push({
+        title: title,
+        questions: []
+    });
+
+    saveQuizzes(currentCourseIndex, quizzes);
+
+    quizTitleInput.value = "";
+
+    currentQuizIndex = quizzes.length - 1;
+    draftQuestions = [];
+
+    openEditor(currentQuizIndex);
+
+    renderQuizList();
+
+    showStatus("تم إنشاء الاختبار. أضف الأسئلة الآن.");
+}
+
+function openEditor(index) {
+    currentQuizIndex = index;
+
+    const quizzes = getQuizzes(currentCourseIndex);
+    const quiz = quizzes[index];
+
+    if (!quiz) {
+        alert("الاختبار غير موجود.");
+        return;
+    }
+
+    editQuizTitle.value = quiz.title || "";
+
+    draftQuestions = JSON.parse(
+        JSON.stringify(quiz.questions || [])
+    );
+
+    editor.style.display = "block";
+
+    renderQuestions();
+
+    editor.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+function addQuestion() {
+    draftQuestions.push({
+        question: "",
+        options: ["", "", "", ""],
+        answer: 0
+    });
+
+    renderQuestions();
+
+    showStatus(
+        "تمت إضافة السؤال رقم " + draftQuestions.length
+    );
+}
+
+function renderQuestions() {
+    questionsBox.innerHTML = "";
+
+    draftQuestions.forEach(function(item, index) {
+        const card = document.createElement("div");
+        card.className = "question-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = "السؤال رقم " + (index + 1);
+
+        const questionInput = document.createElement("textarea");
+        questionInput.placeholder = "اكتب نص السؤال";
+        questionInput.value = item.question || "";
+
+        questionInput.addEventListener("input", function() {
+            item.question = questionInput.value;
+        });
+
+        card.appendChild(heading);
+        card.appendChild(questionInput);
+
+        const optionInputs = [];
+
+        for (let i = 0; i < 4; i++) {
+            const input = document.createElement("input");
+
+            input.type = "text";
+            input.placeholder = "الاختيار رقم " + (i + 1);
+            input.value = item.options[i] || "";
+
+            input.addEventListener("input", function() {
+                item.options[i] = input.value;
+            });
+
+            optionInputs.push(input);
+            card.appendChild(input);
+        }
+
+        const label = document.createElement("label");
+        label.textContent = "حدد الإجابة الصحيحة:";
+        card.appendChild(label);
+
+        const answerSelect = document.createElement("select");
+
+        for (let i = 0; i < 4; i++) {
+            const option = document.createElement("option");
+            option.value = i;
+            option.textContent = "الاختيار رقم " + (i + 1);
+            answerSelect.appendChild(option);
+        }
+
+        answerSelect.value = item.answer ?? 0;
+
+        answerSelect.addEventListener("change", function() {
+            item.answer = Number(answerSelect.value);
+        });
+
+        card.appendChild(answerSelect);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete";
+        deleteButton.textContent = "حذف السؤال";
+
+        deleteButton.addEventListener("click", function() {
+            draftQuestions.splice(index, 1);
+            renderQuestions();
+
+            showStatus("تم حذف السؤال.");
+        });
+
+        card.appendChild(deleteButton);
+
+        questionsBox.appendChild(card);
+    });
+}
+
+function saveQuiz() {
+    if (currentQuizIndex < 0) {
+        alert("أنشئ اختبارًا أو افتح اختبارًا أولًا.");
+        return;
+    }
+
+    const title = editQuizTitle.value.trim();
+
+    if (!title) {
+        alert("اكتب اسم الاختبار.");
+        return;
+    }
+
+    for (let i = 0; i < draftQuestions.length; i++) {
+        const question = draftQuestions[i];
+
+        if (!question.question.trim()) {
+            alert("اكتب نص السؤال رقم " + (i + 1));
+            return;
+        }
+
+        if (question.options.some(function(option) {
+            return !String(option).trim();
+        })) {
+            alert("أكمل الاختيارات الأربعة للسؤال رقم " + (i + 1));
+            return;
+        }
+    }
+
+    const quizzes = getQuizzes(currentCourseIndex);
+
+    if (!quizzes[currentQuizIndex]) {
+        alert("الاختبار لم يعد موجودًا.");
+        return;
+    }
+
+    quizzes[currentQuizIndex].title = title;
+    quizzes[currentQuizIndex].questions = draftQuestions;
+
+    saveQuizzes(currentCourseIndex, quizzes);
+
+    renderQuizList();
+
+    showStatus("تم حفظ الاختبار والأسئلة بنجاح.");
+
+    alert("تم حفظ الاختبار بنجاح.");
+}
+
+function deleteQuiz(index) {
+    if (!confirm("هل تريد حذف هذا الاختبار؟")) {
+        return;
+    }
+
+    const quizzes = getQuizzes(currentCourseIndex);
+
+    quizzes.splice(index, 1);
+
+    saveQuizzes(currentCourseIndex, quizzes);
+
+    renderQuizList();
+
+    showStatus("تم حذف الاختبار.");
+}
+
+function closeEditor() {
+    editor.style.display = "none";
+    currentQuizIndex = -1;
+}
+
+document.getElementById("createQuizBtn")
+    .addEventListener("click", createQuiz);
+
+document.getElementById("addQuestionBtn")
+    .addEventListener("click", addQuestion);
+
+document.getElementById("saveQuizBtn")
+    .addEventListener("click", saveQuiz);
+
+document.getElementById("closeEditorBtn")
+    .addEventListener("click", closeEditor);
+
+courseSelect.addEventListener("change", function() {
+    currentCourseIndex = Number(courseSelect.value);
+    closeEditor();
+    renderQuizList();
+});
+
+loadCourses();
+</script>
+
+</body>
+</html>

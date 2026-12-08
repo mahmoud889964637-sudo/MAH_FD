@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تسجيل الدخول | MAHMOUD_FD</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f3f6fb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .login-box {
+      background: white;
+      width: 100%;
+      max-width: 400px;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 5px 25px #00000015;
+    }
+
+    h1 {
+      text-align: center;
+      color: #172554;
+    }
+
+    p {
+      text-align: center;
+      color: #64748b;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 15px;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: white;
+      font-size: 17px;
+      cursor: pointer;
+    }
+
+    a {
+      display: block;
+      text-align: center;
+      margin-top: 20px;
+      color: #2563eb;
+      text-decoration: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="login-box">
+    <h1>MAHMOUD_FD</h1>
+    <p>تسجيل دخول الطالب</p>
+
+    <form id="loginForm">
+      <input
+        type="text"
+        id="studentNumber"
+        placeholder="رقم الطالب"
+        required
+      >
+
+      <input
+        type="password"
+        id="password"
+        placeholder="كلمة المرور"
+        required
+      >
+
+      <button type="submit">تسجيل الدخول</button>
+    </form>
+
+    <a href="index.html">العودة للرئيسية</a>
+  </div>
+
+  <script>
+    document.getElementById("loginForm").addEventListener(
+      "submit",
+      function(event) {
+        event.preventDefault();
+
+        const studentNumber =
+          document.getElementById("studentNumber").value.trim();
+
+        const password =
+          document.getElementById("password").value;
+
+        if (!studentNumber || !password) {
+          alert("من فضلك اكتب بيانات الدخول");
+          return;
+        }
+
+        // تجربة محلية فقط: لا يتم حفظ كلمة المرور
+        localStorage.setItem("studentName", studentNumber);
+
+        window.location.href = "account.html";
+      }
+    );
+  </script>
+
+</body>
+</html>

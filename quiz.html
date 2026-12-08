@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حل الاختبار - MAHMOUD_FD</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.container{max-width:850px;margin:auto;padding:20px}
+.panel{background:white;padding:20px;margin:15px 0;border-radius:14px;box-shadow:0 3px 12px #0001}
+.question{padding:15px;border-bottom:1px solid #eee}
+label{display:block;padding:9px;cursor:pointer}
+button,.link{background:#087cf0;color:white;border:0;padding:12px 18px;border-radius:9px;cursor:pointer;text-decoration:none;display:inline-block}
+.result{font-size:22px;font-weight:bold;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>MAHMOUD_FD</h1></header>
+
+<main class="container">
+<div class="panel">
+<a class="link" href="courses.html">العودة للكورسات</a>
+<a class="link" href="account.html">حسابي</a>
+<h2 id="title">جاري تحميل الاختبار...</h2>
+</div>
+
+<form id="quizForm" class="panel"></form>
+<div id="result" class="panel" style="display:none"></div>
+</main>
+
+<script>
+const params=new URLSearchParams(location.search);
+const courseIndex=Number(params.get("course"));
+const quizIndex=Number(params.get("quiz"));
+const form=document.getElementById("quizForm");
+const title=document.getElementById("title");
+const resultBox=document.getElementById("result");
+
+let quizzes=[];
+let quiz=null;
+
+try{
+ quizzes=JSON.parse(localStorage.getItem("quizzes_course_"+courseIndex))||[];
+ quiz=quizzes[quizIndex];
+}catch{}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+ }[c]));
+}
+
+if(!quiz||!quiz.questions||!quiz.questions.length){
+ title.textContent="الاختبار غير متاح";
+ form.textContent="الاختبار غير موجود أو لم تتم إضافة أسئلة.";
+}else{
+ title.textContent=quiz.title;
+ showQuestions();
+}
+
+function showQuestions(){
+ form.innerHTML="";
+
+ quiz.questions.forEach((q,index)=>{
+  const div=document.createElement("div");
+  div.className="question";
+
+  let html="<h3>"+(index+1)+". "+escapeHTML(q.question)+"</h3>";
+
+  q.options.forEach((option,optionIndex)=>{
+   html+=`
+    <label>
+     <input type="radio" name="q${index}" value="${optionIndex}" required>
+     ${escapeHTML(option)}
+    </label>
+   `;
+  });
+
+  div.innerHTML=html;
+  form.appendChild(div);
+ });
+
+ const button=document.createElement("button");
+ button.type="submit";
+ button.textContent="إنهاء الاختبار ومعرفة النتيجة";
+ form.appendChild(button);
+}
+
+form.addEventListener("submit",function(event){
+ event.preventDefault();
+
+ let score=0;
+ quiz.questions.forEach((q,index)=>{
+  const chosen=form.querySelector('input[name="q'+index+'"]:checked');
+  if(chosen&&Number(chosen.value)===Number(q.answer))score++;
+ });
+
+ const total=quiz.questions.length;
+ const percentage=Math.round(score/total*100);
+ const student=localStorage.getItem("studentName")||"guest";
+
+ const result={
+  score:score,
+  total:total,
+  percentage:percentage,
+  date:new Date().toLocaleDateString("ar-EG")
+ };
+
+ localStorage.setItem(
+  "quiz_result_"+student+"_course_"+courseIndex+"_quiz_"+quizIndex,
+  JSON.stringify(result)
+ );
+
+ form.style.display="none";
+ resultBox.style.display="block";
+ resultBox.innerHTML=`
+  <div class="result">نتيجتك: ${score} من ${total}</div>
+  <p style="text-align:center">النسبة: ${percentage}%</p>
+  <p style="text-align:center">تم حفظ النتيجة على هذا الجهاز.</p>
+  <p style="text-align:center">
+   <a class="link" href="quiz.html?course=${courseIndex}&quiz=${quizIndex}">إعادة الاختبار</a>
+   <a class="link" href="courses.html">الكورسات</a>
+  </p>
+ `;
+});
+</script>
+</body>
+</html>
